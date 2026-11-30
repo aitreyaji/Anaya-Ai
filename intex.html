@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080b13">
+<title>Anaya • AI Companion</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080b13;color:#edf1ff;font:15px system-ui,-apple-system,sans-serif;height:100dvh}
+.layout{display:flex;height:100dvh;overflow:hidden}
+.side{width:270px;flex-shrink:0;background:#0e1421;border-right:1px solid #243149;padding:14px;display:flex;flex-direction:column;gap:12px;transition:transform .22s ease}
+.layout.sidebar-hidden .side{display:none}
+.sideHead{display:flex;align-items:center;justify-content:space-between}
+.brand{padding:8px 6px;font-size:20px;font-weight:750;letter-spacing:.3px}
+.sideClose{display:none;background:#253148;color:#e7edff;border:0;border-radius:10px;padding:8px 10px;cursor:pointer}
+.btn{background:#7889e9;color:#101426;border:0;border-radius:12px;padding:11px 13px;font-weight:650;cursor:pointer;font-size:14px}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.alt{background:#253148;color:#e7edff}
+.btn.warn{background:#503344;color:#ffe1ee}
+.btn.full{width:100%}
+.btn.sm{padding:7px 10px;font-size:12px}
+.history{overflow:auto;flex:1}
+.histRow{display:flex;align-items:center;gap:2px;border-radius:11px}
+.histRow.active,.histRow:hover{background:#202b40}
+.hist{flex:1;min-width:0;border:0;background:transparent;color:#b9c6dc;text-align:left;padding:11px;border-radius:11px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.histRow.active .hist,.histRow:hover .hist{color:#fff}
+.histDel{border:0;background:transparent;color:#7f8fab;cursor:pointer;padding:8px 10px;border-radius:9px}
+.histDel:hover{color:#ffb3cf}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.top{height:62px;flex-shrink:0;border-bottom:1px solid #253149;display:flex;align-items:center;justify-content:space-between;padding:0 18px;gap:8px}
+.top b{font-size:18px}
+.sidebarToggle{background:#253148;color:#e7edff;border:0;border-radius:10px;padding:9px 12px;cursor:pointer}
+.mobileNew{display:none}
+.content{width:100%;max-width:850px;margin:auto;flex:1;display:flex;flex-direction:column;min-height:0;padding:14px}
+.hero{background:linear-gradient(145deg,#172338,#161629);border-radius:20px;padding:15px 16px;text-align:center;flex-shrink:0}
+.orb{width:76px;height:76px;margin:2px auto 8px;border-radius:50%;background:radial-gradient(circle at 35% 25%,#c5f5ff,#6b9ef5 32%,#8061d6 65%,#312b75);box-shadow:0 0 28px #7b8cff66,inset 0 -10px 25px #17104b;animation:pulse 4s ease-in-out infinite;position:relative}
+.orb:after{content:'';position:absolute;inset:10px;border:1px solid #ffffff38;border-radius:50%;animation:spin 12s linear infinite}
+.orb.active{animation:pulse .8s infinite;box-shadow:0 0 42px #91a9ff99}
+@keyframes pulse{50%{transform:scale(1.07);filter:brightness(1.15)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.status{color:#b6caff;min-height:20px;font-size:13px;margin-bottom:6px}
+.chat{flex:1;overflow:auto;padding:10px 2px}
+.bubble{padding:11px 14px;border-radius:17px;margin:9px 0;max-width:88%;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
+.bubble.user{background:#394e75;margin-left:auto}
+.bubble.anaya{background:#202b40;margin-right:auto}
+.bubble.err{background:#4a2433;color:#ffd6e4}
+.composer{border:1px solid #2b3952;background:#101827;padding:9px;border-radius:16px}
+.row{display:flex;gap:8px;margin-top:8px;align-items:center}
+.row:first-child{margin-top:0}
+.row input[type=text],.row input[type=password],.row input:not([type]),.row select{flex:1;min-width:0;background:#0a1020;color:#fff;border:1px solid #34415b;border-radius:12px;padding:12px;font-size:14px}
+.hint,.small{color:#98a9c4;font-size:12px;line-height:1.5}
+.chk{display:flex;gap:8px;align-items:center;margin:8px 0;color:#dbe4ff;font-size:14px}
+.modal{position:fixed;inset:0;background:#0009;display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
+.panel{width:min(540px,100%);max-height:90dvh;overflow:auto;background:#111827;border:1px solid #34415b;border-radius:22px;padding:18px}
+.panel h2{margin:4px 0 14px}
+.panel h3{margin:18px 0 6px}
+.memory{display:flex;gap:8px;margin:8px 0;align-items:center;background:#202b40;padding:9px;border-radius:10px}
+.memory span{flex:1;overflow-wrap:anywhere}
+hr{border:0;border-top:1px solid #29364b;margin:18px 0}
+@media(max-width:700px){
+ .layout.sidebar-hidden .side{display:flex;transform:translateX(-105%);box-shadow:none}
+ .side{position:absolute;z-index:5;top:0;bottom:0;left:0;width:min(280px,85vw);box-shadow:12px 0 40px #0008}
+ .sideClose{display:block}
+ .mobileNew{display:inline-block}
+ .top{padding:0 12px}
+ .top .hint{display:none}
+ .content{padding:10px}
+}
+</style>
+</head>
+<body>
+<div class="layout">
+ <aside class="side">
+  <div class="sideHead"><div class="brand">✦ Anaya</div><button class="sideClose" onclick="toggleSidebar()" aria-label="Close sidebar">✕</button></div>
+  <button class="btn full" onclick="newChat()">＋ New chat</button>
+  <div class="hint">Chats</div>
+  <div class="history" id="history"></div>
+  <button class="btn alt full" onclick="openSettings()">⚙ Settings &amp; Memory</button>
+ </aside>
+ <main class="main">
+  <header class="top">
+   <button class="sidebarToggle" onclick="event.stopPropagation();toggleSidebar()" aria-label="Toggle chat sidebar">☰</button>
+   <b>Anaya</b>
+   <span class="hint">AI chat · voice-first</span>
+   <button class="btn alt mobileNew" onclick="newChat()" aria-label="New chat">＋</button>
+  </header>
+  <div class="content">
+   <section class="hero">
+    <div id="orb" class="orb"></div>
+    <div class="status" id="status">Ready</div>
+    <div class="row" style="justify-content:center">
+     <button class="btn alt" onclick="sample()">Voice sample</button>
+     <button class="btn alt" onclick="stopVoice()">Stop</button>
+     <button class="btn alt" id="autoBtn" onclick="toggleAuto()">🔊 Voice: On</button>
+    </div>
+   </section>
+   <div class="chat" id="chat"></div>
+   <div class="composer">
+    <div class="row"><input id="msg" autocomplete="off" placeholder="Anaya se baat karo…"><button class="btn" id="sendBtn" onclick="send()">Send</button></div>
+    <div class="row"><button class="btn alt" style="flex:1" onclick="startListen()">🎙 Speak</button><button class="btn alt" style="flex:1" onclick="sayLast()">🔊 Repeat</button></div>
+   </div>
+  </div>
+ </main>
+</div>
+
+<div class="modal" id="settings">
+ <div class="panel">
+  <div style="display:flex;justify-content:space-between;align-items:center"><h2>Settings &amp; Saved Memory</h2><button class="btn alt" onclick="closeSettings()">✕</button></div>
+
+  <p class="hint">Memories isi browser/device par save hoti hain. Chat mein “Yaad rakhna: …” likhkar bhi save kar sakte ho.</p>
+  <div class="row"><input id="meminput" placeholder="Anaya ko kya yaad rakhna chahiye?"><button class="btn" onclick="saveMemory()">Save</button></div>
+  <div id="memories"></div>
+  <button class="btn warn" style="margin-top:10px" onclick="clearMemories()">Clear all memories</button>
+
+  <hr>
+  <h3>AI Brain connection</h3>
+  <p class="hint">Endpoint base URL ya full /chat/completions URL dono chalta hai. API key sirf isi browser mein save hoti hai. Chat messages aapke chune hue provider ko bheje jaate hain, uski charges/privacy policy check kar lena.</p>
+  <div class="row"><select id="aiProvider" onchange="applyProvider()">
+    <option value="gemini">Google Gemini (free, recommended)</option>
+    <option value="groq">Groq (free, fast)</option>
+    <option value="openrouter">OpenRouter</option>
+    <option value="custom">Custom</option>
+  </select></div>
+  <p class="hint" id="providerHint"></p>
+  <div class="row"><input id="aiendpoint" placeholder="API endpoint"></div>
+  <div class="row"><input id="aimodel" placeholder="Model ID"></div>
+  <div class="row"><input id="aikey" type="password" placeholder="API key (zaroori)"></div>
+  <div class="row"><button class="btn" onclick="saveAISettings()">Save AI settings</button><button class="btn alt" onclick="testAI()">Test connection</button></div>
+  <p class="hint" id="aiinfo"></p>
+  <p class="hint">AI provider chat history aur saved memories ko prompt mein use karta hai. Ye khud train nahi hota; memories yahan se edit/delete kar sakte ho.</p>
+
+  <hr>
+  <h3>Anaya ki voice (free, koi API nahi)</h3>
+  <div class="row"><select id="engineSel">
+    <option value="gemini">Realistic Indian girl voice (Google Gemini AI)</option>
+    <option value="browser">Phone/browser voice (free, robotic)</option>
+  </select></div>
+  <div class="row"><select id="gvoiceSel">
+    <option value="Leda">Leda · youthful (cute)</option>
+    <option value="Aoede">Aoede · breezy</option>
+    <option value="Zephyr">Zephyr · bright</option>
+    <option value="Laomedeia">Laomedeia · upbeat</option>
+    <option value="Sulafat">Sulafat · warm</option>
+    <option value="Despina">Despina · smooth</option>
+    <option value="Achernar">Achernar · soft</option>
+    <option value="Vindemiatrix">Vindemiatrix · gentle</option>
+    <option value="Callirrhoe">Callirrhoe · easy-going</option>
+    <option value="Kore">Kore · firm</option>
+  </select><button class="btn alt" onclick="sample()">Test</button></div>
+  <p class="hint">Realistic voice ke liye AI Brain mein <b>Google Gemini</b> ki key lagi honi chahiye (wahi key use hoti hai). Agar free limit ya error aaye to Anaya apne aap phone ki voice par chali jaati hai.</p>
+  <hr>
+  <p class="hint">Phone/browser voice settings (sirf tab jab upar "browser voice" chuni ho ya backup mein):</p>
+  <div class="row"><select id="voiceSelect"></select><button class="btn alt" onclick="sample()">Test voice</button></div>
+  <div class="row"><select id="stylePreset">
+    <option value="cute">Cute girl (high, bubbly)</option>
+    <option value="soft">Soft &amp; sweet</option>
+    <option value="normal">Normal</option>
+  </select></div>
+  <label class="chk"><input type="checkbox" id="devaChk"> Hindi pronunciation sudhaaro (Roman → देवनागरी)</label>
+  <p class="hint">Isse bolte waqt “main theek hoon” ko “मैं ठीक हूँ” ki tarah padha jaata hai, jo Hindi voice par bahut zyada natural lagta hai. Chat mein text waisa hi dikhega.</p>
+  <p class="hint" id="voiceInfo"></p>
+  <p class="hint"><b>Best cute Hindi girl voice kaise milegi:</b><br>
+  • Android: Settings → Text-to-speech → Google Speech Services → Language: Hindi (India) → voice download karo. Phir yahan dropdown se Hindi voice chuno.<br>
+  • Desktop: Microsoft Edge kholo, wahan “Microsoft Swara Online (Natural) – Hindi” milti hai, jo sabse natural free ladki ki awaaz hai.<br>
+  • iPhone: Settings → Accessibility → Spoken Content → Voices → Hindi → “Lekha”.</p>
+ </div>
+</div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const chat = $('chat'), orb = $('orb');
+let currentId = null, lastReply = '', lastSpoken = '', offlineNoticed = false;
+
+/* ---------- safe storage ---------- */
+function lsGet(k, def){ try{ const v = localStorage.getItem(k); return v === null ? def : JSON.parse(v); }catch{ return def; } }
+function lsSet(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); return true; }catch{ return false; } }
+function setStatus(t){ $('status').textContent = t; }
+
+/* ---------- speech text cleanup ---------- */
+const EMOJI = /[\p{Extended_Pictographic}️‍⃣]/gu;
+function cleanSpeech(s){
+  return String(s)
+    .replace(/https?:\/\/\S+/g, ' ')
+    .replace(/[*_`#>~]+/g, ' ')
+    .replace(/\([^)]{1,60}\)|\[[^\]]{1,60}\]/g, ' ')
+    .replace(EMOJI, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
+/* ---------- Roman Hindi -> Devanagari (for natural Hindi voice) ---------- */
+const HI_DICT = {
+  main:'मैं',mai:'मैं',mein:'में',hoon:'हूँ',hun:'हूँ',hu:'हूँ',hai:'है',hain:'हैं',ho:'हो',hoga:'होगा',hogi:'hogi',honge:'होंगे',
+  tum:'तुम',tumhara:'तुम्हारा',tumhari:'तुम्हारी',tumhare:'तुम्हारे',tumhe:'तुम्हें',tumhein:'तुम्हें',tu:'तू',tujhe:'तुझे',aap:'आप',aapko:'आपको',aapka:'आपका',aapki:'आपकी',aapke:'आपके',
+  mera:'मेरा',meri:'मेरी',mere:'मेरे',mujhe:'मुझे',mujhko:'मुझको',mujh:'मुझ',hum:'हम',humein:'हमें',hamara:'हमारा',hamari:'हमारी',
+  kya:'क्या',kyun:'क्यों',kyu:'क्यों',kyunki:'क्योंकि',kaise:'कैसे',kaisi:'कैसी',kaisa:'कैसा',kab:'कब',kahan:'कहाँ',kaun:'कौन',kaunsa:'कौनसा',kitna:'कितना',kitni:'कितनी',kitne:'कितने',kis:'किस',kisi:'किसी',kuch:'कुछ',koi:'कोई',
+  nahi:'नहीं',nahin:'नहीं',nhi:'नहीं',na:'ना',haan:'हाँ',han:'हाँ',ha:'हाँ',ji:'जी',acha:'अच्छा',accha:'अच्छा',achha:'अच्छा',achchha:'अच्छा',theek:'ठीक',thik:'ठीक',
+  aur:'और',ya:'या',par:'पर',lekin:'लेकिन',magar:'मगर',toh:'तो',to:'तो',bhi:'भी',hi:'ही',se:'से',ko:'को',ka:'का',ki:'की',ke:'के',ne:'ने',tak:'तक',liye:'लिए',saath:'साथ',sath:'साथ',
+  tha:'था',thi:'थी',thee:'थी',raha:'रहा',rahi:'रही',rahe:'रहे',rahegi:'रहेगी',karna:'करना',karne:'करने',kar:'कर',karo:'करो',kare:'करे',karti:'करती',karta:'करता',karte:'करते',karungi:'करूँगी',karunga:'करूँगा',karu:'करूँ',kiya:'किया',kiye:'किए',hua:'हुआ',hui:'हुई',hue:'हुए',gaya:'गया',gayi:'गई',gaye:'गए',
+  abhi:'अभी',phir:'फिर',fir:'फिर',kal:'कल',aaj:'आज',ab:'अब',jab:'जब',tab:'तब',yahan:'यहाँ',wahan:'वहाँ',idhar:'इधर',udhar:'उधर',sab:'सब',sabse:'सबसे',bahut:'बहुत',boht:'बहुत',bohot:'बहुत',bhot:'बहुत',thoda:'थोड़ा',thodi:'थोड़ी',zyada:'ज़्यादा',jyada:'ज़्यादा',kam:'कम',bas:'बस',sirf:'सिर्फ़',
+  ye:'ये',yeh:'ये',yah:'यह',wo:'वो',woh:'वो',vo:'वो',iss:'इस',uss:'उस',isme:'इसमें',isse:'इससे',usse:'उससे',iska:'इसका',iski:'इसकी',uska:'उसका',uski:'उसकी',
+  jawab:'जवाब',baat:'बात',baatein:'बातें',batao:'बताओ',bata:'बता',bolo:'बोलो',bol:'बोल',sun:'सुन',suno:'सुनो',sunao:'सुनाओ',suna:'सुना',dekho:'देखो',dekh:'देख',samajh:'समझ',samjha:'समझा',samjhi:'समझी',madad:'मदद',
+  dil:'दिल',pyaar:'प्यार',pyar:'प्यार',dost:'दोस्त',yaad:'याद',rakhna:'रखना',rakh:'रख',khushi:'खुशी',khush:'खुश',udaas:'उदास',dukhi:'दुखी',pareshan:'परेशान',din:'दिन',raat:'रात',subah:'सुबह',kaam:'काम',naam:'नाम',log:'लोग',
+  namaste:'नमस्ते',shukriya:'शुक्रिया',dhanyavaad:'धन्यवाद',maaf:'माफ़',koshish:'कोशिश',zaroor:'ज़रूर',jaroor:'ज़रूर',sach:'सच',bilkul:'बिल्कुल',arre:'अरे',are:'अरे',oh:'ओह',wah:'वाह',aww:'आह',
+  aaram:'आराम',aram:'आराम',chalo:'चलो',chal:'चल',milte:'मिलते',mil:'mil',ghoomna:'घूमना',ghumna:'घूमना',mausam:'मौसम',mujhse:'मुझसे',tumse:'तुमसे',tumhare:'तुम्हारे',
+  anaya:'अनाया',sorry:'सॉरी',thanks:'थैंक्स',thank:'थैंक',you:'यू',good:'गुड',morning:'मॉर्निंग',night:'नाइट',ok:'ओके',okay:'ओके',please:'प्लीज़',hello:'हेलो',hey:'हे',
+  api:'ए पी आई',ai:'ए आई',app:'ऐप',chat:'चैट',voice:'वॉइस',memory:'मेमोरी',model:'मॉडल',key:'की',settings:'सेटिंग्स',free:'फ़्री',test:'टेस्ट',google:'गूगल',android:'एंड्रॉयड',chrome:'क्रोम',phone:'फ़ोन',internet:'इंटरनेट',video:'वीडियो',music:'म्यूज़िक',game:'गेम',games:'गेम्स'
+};
+const ENG_SUFFIX = /(tion|sion|ing|ment|ness|ally|ious|ight|ough|able|ible|ck|tch|dge|ful|less|ever|ould)$/i;
+const CONS = [['chh','छ'],['ksh','क्ष'],['kh','ख'],['gh','घ'],['ch','च'],['jh','झ'],['th','थ'],['dh','ध'],['ph','फ'],['bh','भ'],['sh','श'],
+  ['k','क'],['g','ग'],['c','क'],['q','क'],['j','ज'],['t','त'],['d','द'],['n','न'],['p','प'],['f','फ़'],['b','ब'],['m','म'],['y','य'],['r','र'],['l','ल'],['v','व'],['w','व'],['s','स'],['h','ह'],['z','ज़'],['x','क्स']];
+const VOW = [['aa','आ','ा'],['ai','ऐ','ै'],['au','औ','ौ'],['ou','औ','ौ'],['ee','ई','ी'],['ii','ई','ी'],['oo','ऊ','ू'],
+  ['a','अ',''],['i','इ','ि'],['u','उ','ु'],['e','ए','े'],['o','ओ','ो']];
+const STOPS = ['k','g','j','d','t','p','b','ch','jh','dh','bh','kh','gh','th','ph'];
+function joinCons(a, b){
+  if(a === b) return true;
+  if(a === 's' && ['t','k','p','n','m','w','v'].includes(b)) return true;
+  if(b === 'y' && a !== 'h') return true;
+  if(b === 'r' && !['l','r','n','m','h','y'].includes(a)) return true;
+  if((a === 'n' || a === 'm') && STOPS.includes(b)) return true;
+  return false;
+}
+function phoneticWord(w){
+  let out = '', i = 0, prevCons = false, prevTok = '';
+  while(i < w.length){
+    let hit = false;
+    for(const [r, d] of CONS){
+      if(w.startsWith(r, i)){
+        if(prevCons && joinCons(prevTok, r)) out += '्';
+        out += d; i += r.length; prevCons = true; prevTok = r; hit = true; break;
+      }
+    }
+    if(hit) continue;
+    for(const [r, ind, mat] of VOW){
+      if(w.startsWith(r, i)){
+        const atEnd = i + r.length === w.length;
+        if(prevCons && atEnd && r === 'a') out += 'ा';
+        else if(prevCons && atEnd && r === 'i') out += 'ी';
+        else out += prevCons ? mat : ind;
+        i += r.length; prevCons = false; hit = true; break;
+      }
+    }
+    if(!hit){ out += w[i]; i++; prevCons = false; }
+  }
+  return out;
+}
+function toDevanagari(text){
+  return text.replace(/[A-Za-z]+/g, w => {
+    const lw = w.toLowerCase();
+    if(HI_DICT[lw]) return HI_DICT[lw];
+    if(w.length > 1 && w === w.toUpperCase()) return w.split('').join(' ');
+    if(w.length <= 2 || ENG_SUFFIX.test(lw)) return w;
+    return phoneticWord(lw);
+  });
+}
+
+/* ---------- chats ---------- */
+function allChats(){ const a = lsGet('anaya_chats', []); return Array.isArray(a) ? a : []; }
+function saveChats(a){
+  a = a.slice(0, 50).map(c => ({...c, messages: (c.messages || []).slice(-200)}));
+  lsSet('anaya_chats', a);
+}
+function active(){ return allChats().find(c => c.id === currentId); }
+function newChat(){
+  let a = allChats();
+  const empty = a.find(c => !c.messages.some(m => m.role === 'user'));
+  if(empty){ currentId = empty.id; }
+  else{
+    const c = {id: Date.now().toString(), title: 'New chat', messages: []};
+    a.unshift(c); saveChats(a); currentId = c.id;
+  }
+  renderHistory(); renderChat(); $('msg').focus();
+  if(window.innerWidth <= 700) hideSidebarOnMobile();
+}
+function deleteChat(id){
+  if(!confirm('Ye chat delete karein?')) return;
+  const a = allChats().filter(c => c.id !== id);
+  saveChats(a);
+  if(currentId === id) currentId = a[0] ? a[0].id : null;
+  if(!currentId){ newChat(); return; }
+  renderHistory(); renderChat();
+}
+function titleFor(t){ return t.length > 32 ? t.slice(0, 32) + '…' : t; }
+function renderHistory(){
+  const el = $('history'); el.innerHTML = '';
+  allChats().forEach(c => {
+    const row = document.createElement('div'); row.className = 'histRow' + (c.id === currentId ? ' active' : '');
+    const b = document.createElement('button'); b.className = 'hist'; b.title = c.title; b.textContent = '◉ ' + c.title;
+    b.onclick = () => { currentId = c.id; renderHistory(); renderChat(); if(window.innerWidth <= 700) hideSidebarOnMobile(); };
+    const d = document.createElement('button'); d.className = 'histDel'; d.textContent = '✕'; d.title = 'Delete chat'; d.setAttribute('aria-label', 'Delete chat');
+    d.onclick = e => { e.stopPropagation(); deleteChat(c.id); };
+    row.append(b, d); el.append(row);
+  });
+}
+function bubble(role, text, err){
+  const d = document.createElement('div');
+  d.className = 'bubble ' + role + (err ? ' err' : '');
+  d.textContent = text; chat.append(d); chat.scrollTop = chat.scrollHeight;
+}
+function add(role, text, opts){
+  const save = !opts || opts.save !== false, err = opts && opts.err;
+  bubble(role, text, err);
+  if(!save) return;
+  const a = allChats(), c = a.find(x => x.id === currentId);
+  if(!c) return;
+  c.messages.push({role: role === 'user' ? 'user' : 'assistant', text});
+  if(c.title === 'New chat' && role === 'user') c.title = titleFor(text);
+  saveChats(a); renderHistory();
+}
+function renderChat(){
+  chat.innerHTML = '';
+  const c = active();
+  if(!c){ newChat(); return; }
+  c.messages.forEach(m => bubble(m.role === 'user' ? 'user' : 'anaya', m.text));
+  if(!c.messages.length) add('anaya', 'Namaste! Main Anaya hoon. “Yaad rakhna: …” se memory save kar sakte ho. 💗');
+  chat.scrollTop = chat.scrollHeight;
+}
+
+/* ---------- memory ---------- */
+function getM(){ const a = lsGet('anaya_mem', []); return Array.isArray(a) ? a : []; }
+function setM(a){ lsSet('anaya_mem', a); renderM(); }
+function renderM(){
+  const el = $('memories'); el.innerHTML = '';
+  getM().forEach((m, i) => {
+    const d = document.createElement('div'); d.className = 'me
